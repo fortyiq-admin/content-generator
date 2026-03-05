@@ -3,15 +3,23 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+function extractNotionId(input: string): string {
+  // Accept full Notion URLs or raw IDs
+  // e.g. https://www.notion.so/workspace/Title-abc123def456 → abc123def456
+  const match = input.match(/([a-f0-9]{32})/i) ?? input.match(/([a-f0-9-]{36})/i)
+  return match ? match[1].replace(/-/g, '') : input.trim()
+}
+
 export function AdminInviteForm() {
   const [email, setEmail] = useState('')
-  const [notionId, setNotionId] = useState('')
+  const [notionInput, setNotionInput] = useState('')
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!email) return
     setLoading(true)
+    const notionId = notionInput ? extractNotionId(notionInput) : null
     try {
       const res = await fetch('/api/admin/invite', {
         method: 'POST',
@@ -24,7 +32,7 @@ export function AdminInviteForm() {
       }
       toast.success(`Invite sent to ${email}`)
       setEmail('')
-      setNotionId('')
+      setNotionInput('')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to send invite')
     } finally {
@@ -41,7 +49,7 @@ export function AdminInviteForm() {
           onChange={e => setEmail(e.target.value)}
           placeholder="client@example.com"
           required
-          className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         />
         <button
           type="submit"
@@ -53,10 +61,10 @@ export function AdminInviteForm() {
       </div>
       <input
         type="text"
-        value={notionId}
-        onChange={e => setNotionId(e.target.value)}
-        placeholder="Notion voice guide page ID (optional — can set later)"
-        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        value={notionInput}
+        onChange={e => setNotionInput(e.target.value)}
+        placeholder="Notion voice guide URL or page ID (optional — can set later)"
+        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
       />
     </form>
   )

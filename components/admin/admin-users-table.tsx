@@ -75,8 +75,8 @@ export function AdminUsersTable({ users }: { users: UserRow[] }) {
                     type="text"
                     value={values[user.id] ?? ''}
                     onChange={e => setValues(v => ({ ...v, [user.id]: e.target.value }))}
-                    placeholder="Notion page ID"
-                    className="w-full rounded border border-gray-300 px-2 py-1 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    placeholder="Notion URL or page ID"
+                    className="w-full rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     autoFocus
                   />
                 ) : (
