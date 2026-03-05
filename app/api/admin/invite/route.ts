@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  const { email } = await request.json()
+  const { email, voice_guide_notion_id } = await request.json()
   if (!email || typeof email !== 'string') {
     return NextResponse.json({ error: 'Email is required' }, { status: 400 })
   }
@@ -29,9 +29,19 @@ export async function POST(request: Request) {
     config.supabase.serviceRoleKey
   )
 
-  const { error } = await adminClient.auth.admin.inviteUserByEmail(email)
+  // Send invite — this creates the auth.users row
+  const { data: invited, error } = await adminClient.auth.admin.inviteUserByEmail(email)
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })
+  }
+
+  // Pre-insert the public.users row with the voice guide so it's ready before they log in
+  if (invited?.user?.id) {
+    await adminClient.from('users').upsert({
+      id: invited.user.id,
+      email,
+      voice_guide_notion_id: voice_guide_notion_id ?? null,
+    }, { onConflict: 'id' })
   }
 
   return NextResponse.json({ success: true })
