@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { LogoutButton } from '@/components/ui/logout-button'
+import { isAdmin } from '@/lib/admin'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard' },
@@ -15,6 +16,7 @@ export default async function DashboardLayout({
 }) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const admin = user?.email ? isAdmin(user.email) : false
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -34,6 +36,14 @@ export default async function DashboardLayout({
               {label}
             </Link>
           ))}
+          {admin && (
+            <Link
+              href="/admin"
+              className="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+            >
+              Admin
+            </Link>
+          )}
         </nav>
 
         <div className="px-3 py-4 border-t border-gray-200">

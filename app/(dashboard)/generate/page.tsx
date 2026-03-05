@@ -1,74 +1,15 @@
-'use client'
+import { createClient } from '@/lib/supabase/server'
+import { GenerateForm } from '@/components/generate/generate-form'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
-import { AudioUploader } from '@/components/upload/audio-uploader'
-import { uploadAudioFile } from '@/lib/supabase/storage'
-import { createClient } from '@/lib/supabase/client'
-import type { Generation } from '@/types/database'
-
-export default function GeneratePage() {
-  const [file, setFile] = useState<File | null>(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const router = useRouter()
+export default async function GeneratePage() {
   const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!file) return
+  const { data: userRow } = user
+    ? await supabase.from('users').select('voice_guide_notion_id').eq('id', user.id).single()
+    : { data: null }
 
-    setSubmitting(true)
-    setError(null)
-
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Not authenticated')
-
-      // 1. Upload file to Supabase Storage
-      const audioFilePath = await uploadAudioFile(file, user.id)
-
-      // 2. Create generation record
-      const { data: generation, error: dbError } = await supabase
-        .from('generations')
-        .insert({
-          user_id: user.id,
-          audio_file_path: audioFilePath,
-          audio_file_name: file.name,
-          status: 'pending' as const,
-        })
-        .select()
-        .single() as { data: Generation | null; error: Error | null }
-
-      if (dbError || !generation) throw dbError ?? new Error('Failed to create generation')
-
-      // 3. Trigger n8n webhook via API route (keeps secret server-side)
-      const triggerRes = await fetch('/api/n8n/trigger', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          generationId: generation.id,
-          audioFilePath,
-          userId: user.id,
-        }),
-      })
-
-      if (!triggerRes.ok) {
-        toast.warning('Upload succeeded but workflow trigger failed. Generation will retry.')
-      } else {
-        toast.success('Upload complete! Processing your audio...')
-      }
-
-      // 4. Redirect to detail page
-      router.push(`/generation/${generation.id}`)
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
-      setError(msg)
-      toast.error(msg)
-      setSubmitting(false)
-    }
-  }
+  const hasVoiceGuide = !!userRow?.voice_guide_notion_id
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -79,24 +20,13 @@ export default function GeneratePage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">Audio file</label>
-          <AudioUploader onFileSelect={setFile} disabled={submitting} />
+      {!hasVoiceGuide && (
+        <div className="rounded-md border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+          Your voice guide hasn&apos;t been set up yet. Contact fortyIQ to get started.
         </div>
+      )}
 
-        {error && (
-          <div className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
-        )}
-
-        <button
-          type="submit"
-          disabled={!file || submitting}
-          className="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
-        >
-          {submitting ? 'Uploading...' : 'Generate Content'}
-        </button>
-      </form>
+      <GenerateForm />
     </div>
   )
 }

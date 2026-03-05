@@ -2,6 +2,7 @@ type TriggerPayload = {
   generationId: string
   audioFilePath: string
   userId: string
+  voiceGuideNotionId: string | null
 }
 
 export async function triggerGeneration(payload: TriggerPayload) {

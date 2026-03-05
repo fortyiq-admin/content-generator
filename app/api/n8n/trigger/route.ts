@@ -29,8 +29,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Generation not found' }, { status: 404 })
   }
 
+  // Fetch the user's voice guide notion ID
+  const { data: userRow } = await supabase
+    .from('users')
+    .select('voice_guide_notion_id')
+    .eq('id', user.id)
+    .single()
+
+  const voiceGuideNotionId = userRow?.voice_guide_notion_id ?? null
+
   try {
-    await triggerGeneration({ generationId, audioFilePath, userId })
+    await triggerGeneration({ generationId, audioFilePath, userId, voiceGuideNotionId })
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('n8n trigger error:', err)

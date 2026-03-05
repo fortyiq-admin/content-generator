@@ -19,4 +19,5 @@ export const config = {
   assemblyai: {
     apiKey: requireEnv('ASSEMBLYAI_API_KEY'),
   },
+  adminEmails: (process.env.ADMIN_EMAILS ?? '').split(',').map(e => e.trim()).filter(Boolean),
 } as const
